@@ -1,0 +1,26 @@
+{% load static %}
+<section class="answer-card" id="answer-{{ answer.pk }}">
+{% include 'includes/vote.html' with item=answer vote_route='questions:vote_answer' %}
+<div style="flex:1;min-width:0">
+<p class="answer-text">{{ answer.text }}</p>
+<div class="answer-foot">
+<span class="answer-author">
+<span class="tiny-avatar">{% include 'includes/avatar.html' with avatar=answer.author.profile.avatar %}</span>
+{{ answer.author }} · {{ answer.created }}
+</span>
+{% if user.pk == question.author_id %}
+<button class="correct-choice {% if answer.correct %}correct{% else %}empty-correct{% endif %}"
+        type="button" data-correct-url="{% url 'questions:correct_answer' %}"
+        data-question="{{ question.pk }}" data-answer="{{ answer.pk }}"
+        {% if answer.correct %}disabled{% endif %}>
+    <span class="square{% if answer.correct %} checked{% endif %}">
+        <img class="icon" alt="" width="13" height="13" src="{% static 'core/img/check.svg' %}" {% if not answer.correct %}hidden{% endif %}>
+    </span>
+    <span data-label>{% if answer.correct %}Правильный ответ{% else %}Отметить правильным{% endif %}</span>
+</button>
+{% elif answer.correct %}
+<span class="correct"><span class="square checked"><img class="icon" alt="" width="13" height="13" src="{% static 'core/img/check.svg' %}"></span> Правильный ответ</span>
+{% endif %}
+</div>
+</div>
+</section>

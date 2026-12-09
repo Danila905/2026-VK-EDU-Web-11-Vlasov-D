@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Profile - AskSmth{% endblock %}
+{% block content %}
+<h1 class="form-title">Настройки профиля</h1>
+<form action="{% url 'core:profile' %}" class="form-card" enctype="multipart/form-data" method="post">
+{% csrf_token %}
+{% for error in form.non_field_errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+<div class="profile-panel">
+<div class="pic">{% include 'includes/avatar.html' with avatar=user.profile.avatar size=65 %}</div>
+<div class="pic-info">
+<h2>{{ user.get_full_name|default:user.username }}</h2>
+<div class="hint">Текущая аватарка пользователя</div>
+<div class="stats">
+<div class="stat"><b>{{ rating }}</b> <span>Рейтинг</span></div>
+<div class="stat"><b>{{ user.questions.count }}</b> <span>Вопросов</span></div>
+<div class="stat"><b>{{ user.answers.count }}</b> <span>Ответов</span></div>
+</div>
+</div>
+</div>
+<div class="profile-grid">
+<div class="field"><label for="profile-login">Логин</label><input class="control form-control" id="profile-login" value="{{ user.username }}" readonly></div>
+{% include 'includes/form_field.html' with field=form.first_name %}
+</div>
+{% include 'includes/form_field.html' with field=form.email %}
+{% include 'includes/form_field.html' with field=form.avatar %}
+<div class="button-row"><a class="secondary-btn" href="{% url 'core:profile' %}">Отмена</a> <button class="primary-btn" type="submit">Сохранить изменения</button></div>
+</form>
+{% endblock %}
