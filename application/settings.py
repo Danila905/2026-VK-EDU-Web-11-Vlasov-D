@@ -140,9 +140,51 @@ if DEBUG:
     INSTALLED_APPS.append('debug_toolbar')
     MIDDLEWARE.insert(1, 'debug_toolbar.middleware.DebugToolbarMiddleware')
     INTERNAL_IPS = ['127.0.0.1', '::1']
+    DEBUG_TOOLBAR_CONFIG = {'SHOW_TOOLBAR_CALLBACK': 'application.debug.show_toolbar'}
 
 LOGIN_URL = 'core:login'
 LOGIN_REDIRECT_URL = 'questions:index'
 LOGOUT_REDIRECT_URL = 'questions:index'
 
 CSRF_FAILURE_VIEW = 'questions.api.csrf_failure'
+
+REDIS_HOST = os.getenv('REDIS_HOST', '127.0.0.1')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = os.getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = os.getenv('REDIS_BEAT_DB', '2')
+REDIS_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}'
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'{REDIS_URL}/{REDIS_CACHE_DB}',
+        'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
+        'TIMEOUT': 600,
+    },
+}
+
+CELERY_BROKER_URL = f'{REDIS_URL}/{REDIS_BROKER_DB}'
+CELERY_RESULT_BACKEND = f'{REDIS_URL}/{REDIS_BEAT_DB}'
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_REDBEAT_REDIS_URL = f'{REDIS_URL}/{REDIS_BEAT_DB}'
+
+CELERY_BEAT_SCHEDULE = {
+    'refresh-popular-tags': {'task': 'core.tasks.refresh_popular_tags', 'schedule': 300},
+    'refresh-best-members': {'task': 'core.tasks.refresh_best_members', 'schedule': 300},
+}
+
+load_dotenv(BASE_DIR / '.env.centrifugo')
+CENTRIFUGO_TOKEN_KEY = os.getenv('CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY')
+CENTRIFUGO_HTTP_API_KEY = os.getenv('CENTRIFUGO_HTTP_API_KEY')
+CENTRIFUGO_WS_URL = os.getenv('CENTRIFUGO_WS_URL', 'ws://127.0.0.1:8001/connection/websocket')
+CENTRIFUGO_PUBLISH_URL = os.getenv('CENTRIFUGO_PUBLISH_URL', 'http://centrifugo:8000/api/publish')
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'maildev')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '1025'))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', '0') == '1'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'asksmth@example.test')
+EMAIL_TIMEOUT = 10

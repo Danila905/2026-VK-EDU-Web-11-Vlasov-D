@@ -7,13 +7,19 @@
 {% include 'includes/vote.html' with item=question vote_route='questions:vote_question' %}
 <div style="flex:1;min-width:0">
 <h1 class="detail-title">{{ question.title }}</h1>
-<div class="detail-meta"><span class="tiny-avatar">{% include 'includes/avatar.html' with avatar=question.author.profile.avatar %}</span>{{ question.author }} <span>·</span> {{ question.created }} <span>{{ question.answer_count }} ответов</span></div>
+<div class="detail-meta"><span class="tiny-avatar">{% include 'includes/avatar.html' with avatar=question.author.profile.avatar %}</span>{{ question.author }} <span>·</span> {{ question.created }} <span><span data-answer-count>{{ question.answer_count }}</span> ответов</span></div>
 <p class="question-text">{{ question.text }}</p>
 <div class="q-tags">{% for tag in question.tags.all %}<a class="tag" href="{{ tag.get_absolute_url }}">{{ tag.name }}</a> {% endfor %}</div>
 </div></div></section>
-<h2 class="section-title">Ответы ({{ question.answer_count }})</h2>
+<h2 class="section-title">Ответы (<span data-answer-count>{{ question.answer_count }}</span>)</h2>
+<div id="live-answers" data-question="{{ question.pk }}" data-page="{{ page.number }}"
+     data-limit="{{ page.paginator.per_page }}" data-token="{% url 'questions:live_token' %}"
+     data-card="{% url 'questions:live_card' question.pk 0 %}">
 {% for answer in page %}{% include 'includes/answer_card.html' with answer=answer %}{% empty %}<p class="form-card">Пока нет ни одного ответа к этому вопросу.</p>{% endfor %}
-{% include 'includes/pagination.html' %}
+</div>
+<div id="answer-pages">{% include 'includes/pagination.html' %}</div>
+<script defer src="{% static 'core/js/centrifuge.min.js' %}"></script>
+<script defer src="{% static 'core/js/live-answers.js' %}"></script>
 <form class="form-card answer-entry" method="post">
 {% csrf_token %}
 <fieldset {% if not user.is_authenticated %}disabled title="Войдите, чтобы ответить"{% endif %}>

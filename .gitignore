@@ -16,3 +16,4 @@ media/
 .env.local
 
 .env.docker
+.env.centrifugo

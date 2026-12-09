@@ -1,4 +1,8 @@
+import re
+
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import models
 from django.db.models import Count, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce
@@ -53,17 +57,28 @@ class QuestionManager(models.Manager):
             **vote_annotations(QuestionLike.objects, 'question_id', user),
         )
 
+    def matching(self, questions, text):
+        words = re.findall(r'[^\W_]+', text[:150])
+        if not words:
+            return questions.none()
+
+        query = ' & '.join(word + ':*' for word in words)
+        vector = SearchVector('title', 'text', config='simple')
+        return questions.alias(document=vector).filter(
+            document=SearchQuery(query, config='simple', search_type='raw')
+        )
+
     def newest(self, search='', user=None):
         questions = self.for_display(user).order_by('-created', '-pk')
         if search.strip():
-            questions = questions.filter(title__icontains=search.strip())
+            questions = self.matching(questions, search)
         return questions
 
     def best(self, user=None):
         return self.for_display(user).order_by('-votes', '-created', '-pk')
 
     def by_tag(self, tag, user=None):
-        return self.newest(user=user).filter(tags=tag)
+        return self.best(user=user).filter(tags=tag)
 
 
 class Question(models.Model):
@@ -81,6 +96,9 @@ class Question(models.Model):
     objects = QuestionManager()
 
     class Meta:
+        indexes = [
+            GinIndex(SearchVector('title', 'text', config='simple'), name='question_search_gin'),
+        ]
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
 
@@ -99,6 +117,8 @@ class AnswerManager(models.Manager):
 
 
 class Answer(models.Model):
+    PER_PAGE = 30
+
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -120,9 +140,27 @@ class Answer(models.Model):
     class Meta:
         verbose_name = 'Ответ'
         verbose_name_plural = 'Ответы'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['question'],
+                condition=models.Q(correct=True),
+                name='one_correct_answer_per_question',
+                violation_error_message='У вопроса может быть только один правильный ответ.',
+            ),
+        ]
 
     def __str__(self):
         return self.text[:80]
+
+    def get_absolute_url(self):
+        page = 1
+        if not self.correct:
+            earlier = self.question.answers.filter(
+                models.Q(correct=True) | models.Q(created__lt=self.created)
+                | models.Q(created=self.created, pk__lt=self.pk)
+            ).count()
+            page += earlier // self.PER_PAGE
+        return f'{self.question.get_absolute_url()}?page={page}#answer-{self.pk}'
 
 
 class VoteValue(models.IntegerChoices):

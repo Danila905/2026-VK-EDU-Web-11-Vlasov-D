@@ -2,6 +2,12 @@
 {% block title %}Login - AskSmth{% endblock %}
 {% block content %}
 <div class="center-form">
+{% if user.is_authenticated %}
+<form class="form-card" action="{% url 'core:logout' %}" method="post">
+    {% csrf_token %}
+    <button class="primary-btn" type="submit">Выйти</button>
+</form>
+{% else %}
 <h1 class="form-title">Вход в аккаунт</h1>
 <form action="{% url 'core:login' %}" class="form-card" method="post">
 {% csrf_token %}
@@ -13,5 +19,6 @@
 <button class="primary-btn" style="width:100%" type="submit">Войти</button>
 <div class="auth-footer">Нет аккаунта? <a class="simple-link" href="{% url 'core:signup' %}">Зарегистрироваться</a></div>
 </form>
+{% endif %}
 </div>
 {% endblock %}

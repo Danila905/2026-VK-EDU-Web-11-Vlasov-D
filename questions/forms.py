@@ -23,6 +23,8 @@ class QuestionForm(forms.ModelForm):
             if not name or len(name) > 80:
                 raise forms.ValidationError('Каждый тег должен содержать от 1 до 80 символов.')
             names.setdefault(name.casefold(), name)
+        if len(names) > 3:
+            raise forms.ValidationError('Можно указать не больше трёх тегов.')
         return [names[key] for key in sorted(names)]
 
     def get_tag(self, name):
@@ -62,7 +64,7 @@ class AnswerForm(forms.ModelForm):
 
 class VoteForm(forms.Form):
     id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
-    value = forms.TypedChoiceField(choices=((1, 'Лайк'), (-1, 'Дизлайк')), coerce=int)
+    value = forms.TypedChoiceField(choices=((1, 'Лайк'), (-1, 'Дизлайк'), (0, 'Снять оценку')), coerce=int)
 
     def __init__(self, data, *, user, model):
         super().__init__(data)
@@ -80,18 +82,17 @@ class VoteForm(forms.Form):
             self.error_status = 404
             raise forms.ValidationError('Запись не найдена.')
 
-        if self.item.likes.filter(user=self.user, value=data['value']).exists():
-            self.error_status = 409
-            raise forms.ValidationError('Вы уже поставили эту оценку.')
-
         return data
 
     def save(self):
         from django.db.models import Sum
 
         value = self.cleaned_data['value']
-        self.item.likes.update_or_create(user=self.user, defaults={'value': value})
-        rating = self.item.likes.aggregate(total=Sum('value'))['total']
+        if value == 0:
+            self.item.likes.filter(user=self.user).delete()
+        else:
+            self.item.likes.update_or_create(user=self.user, defaults={'value': value})
+        rating = self.item.likes.aggregate(total=Sum('value', default=0))['total']
         return {'rating': rating, 'value': value}
 
 

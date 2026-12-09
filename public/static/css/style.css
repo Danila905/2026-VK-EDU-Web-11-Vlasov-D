@@ -122,7 +122,7 @@ button,input,textarea,select { font-family: inherit; }
 .square { height: 17px; width: 17px; display: inline-block; border: 2px solid #648354; border-radius: 3px; }
 .square.checked { background: #6c9149; color: white; display: inline-grid; place-items: center; }
 .answer-entry { margin-top: 16px; }
-.pic { width: 112px; height: 112px; border-radius: 15px; background: #d9e5ca; display: grid; place-items: center; color: #314c2a; }
+.pic { flex-shrink: 0; width: 112px; height: 112px; border-radius: 15px; background: #d9e5ca; display: grid; place-items: center; color: #314c2a; }
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
 .profile-panel { display: flex; gap: 23px; align-items: center; margin-bottom: 22px; }
 .pic-info h2 { font-size: 19px; margin: 0 0 8px; }
@@ -218,3 +218,33 @@ button,input,textarea,select { font-family: inherit; }
 .ask-form { padding: 23px 20px; }
 .ask-form .field { margin-bottom: 15px; }
 .ask-form .textarea { height: 140px; }
+
+.auth-links, .page-heading > div {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.header-nickname {
+    min-width: 0;
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pic-info, .leader-name, .tag, .tag-large, .page-heading h1 {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.tag-stat {
+    min-height: 39px;
+    height: auto;
+    gap: 6px;
+}
+
+.page-heading > .sort {
+    flex-shrink: 0;
+}

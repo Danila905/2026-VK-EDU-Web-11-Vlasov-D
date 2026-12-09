@@ -31,7 +31,8 @@ async function vote(button) {
 
     try {
         const data = await sendAction(box.dataset.voteUrl, {
-            id: box.dataset.id, value: button.dataset.value,
+            id: box.dataset.id,
+            value: button.getAttribute('aria-pressed') === 'true' ? 0 : button.dataset.value,
         });
         if (!data) return;
 
@@ -39,10 +40,11 @@ async function vote(button) {
         for (const arrow of arrows) {
             const value = Number(arrow.dataset.value);
             const selected = value === data.value;
-            arrow.disabled = selected;
+            arrow.disabled = false;
+            arrow.setAttribute('aria-pressed', String(selected));
             arrow.classList.toggle('on', selected && value === 1);
             arrow.classList.toggle('down', selected && value === -1);
-            arrow.title = selected ? 'Вы уже поставили эту оценку' : '';
+            arrow.title = selected ? 'Снять оценку' : '';
         }
     } catch (error) {
         arrows.forEach((arrow, index) => { arrow.disabled = previous[index]; });
@@ -51,20 +53,29 @@ async function vote(button) {
 }
 
 async function markCorrect(button) {
-    button.disabled = true;
+    const choices = Array.from(document.querySelectorAll('button[data-correct-url]'));
+    const previous = choices.map(choice => choice.disabled);
+    choices.forEach(choice => { choice.disabled = true; });
+
     try {
         const data = await sendAction(button.dataset.correctUrl, {
-            question: button.dataset.question, answer: button.dataset.answer,
+            question: button.dataset.question,
+            answer: button.dataset.answer,
         });
         if (!data) return;
 
-        const url = new URL(location.href);
-        url.searchParams.set('page', '1');
-        url.hash = 'answer-' + data.answer;
-        history.replaceState(null, '', url);
-        location.reload();
+        for (const choice of choices) {
+            const selected = Number(choice.dataset.answer) === data.answer;
+            choice.disabled = selected;
+            choice.classList.toggle('correct', selected);
+            choice.classList.toggle('empty-correct', !selected);
+            choice.querySelector('.square').classList.toggle('checked', selected);
+            choice.querySelector('img').hidden = !selected;
+            choice.querySelector('[data-label]').textContent =
+                selected ? 'Правильный ответ' : 'Отметить правильным';
+        }
     } catch (error) {
-        button.disabled = false;
+        choices.forEach((choice, index) => { choice.disabled = previous[index]; });
         throw error;
     }
 }

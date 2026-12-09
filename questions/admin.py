@@ -1,12 +1,35 @@
 from django import forms
 from django.contrib import admin
+from django.forms.models import BaseInlineFormSet
 
 from .models import Answer, AnswerLike, Question, QuestionLike, Tag
 
 # Register your models here.
 
 
+class AnswerInlineFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        selected = [
+            form for form in self.forms
+            if form.cleaned_data.get('correct') and not form.cleaned_data.get('DELETE')
+        ]
+        if len(selected) > 1:
+            raise forms.ValidationError('У вопроса может быть только один правильный ответ.')
+
+    def save(self, commit=True):
+        if commit:
+            cleared = [
+                form.instance.pk for form in self.initial_forms
+                if form.initial.get('correct')
+                and (not form.cleaned_data.get('correct') or form.cleaned_data.get('DELETE'))
+            ]
+            self.instance.answers.filter(pk__in=cleared).update(correct=False)
+        return super().save(commit=commit)
+
+
 class AnswerInline(admin.TabularInline):
+    formset = AnswerInlineFormSet
     model = Answer
     extra = 0
     fields = ('author', 'text', 'correct', 'created')
