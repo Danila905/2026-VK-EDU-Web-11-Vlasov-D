@@ -31,7 +31,8 @@ def notify_author(answer_id):
     if question.author.email:
         send_mail(
             'Новый ответ на ваш вопрос',
-            f'Вопрос: {question.title}\nОтвет от {answer.author.username}:\n{answer.text}',
+            f'Вопрос: {question.title}\nОтвет от {answer.author.username}:\n{answer.text}\n\n'
+            f'Ссылка на ответ: {settings.SITE_URL}{answer.get_absolute_url()}',
             settings.DEFAULT_FROM_EMAIL,
             [question.author.email],
         )
